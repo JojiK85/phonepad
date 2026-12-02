@@ -105,15 +105,21 @@ def _is_usable_ipv4(ip: str) -> bool:
 def _parse_ipconfig() -> list[NetworkAddress]:
     """Parse Windows `ipconfig` output to extract adapter names and IPv4 addresses."""
     results: list[NetworkAddress] = []
+    run_kwargs: dict[str, object] = {
+        "capture_output": True,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "timeout": 5,
+    }
+    if sys.platform == "win32":
+        run_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = 0
+        run_kwargs["startupinfo"] = startupinfo
     try:
-        proc = subprocess.run(
-            ["ipconfig"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=5,
-        )
+        proc = subprocess.run(["ipconfig"], **run_kwargs)
     except (OSError, subprocess.SubprocessError):
         return results
 
