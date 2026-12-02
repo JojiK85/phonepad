@@ -7,10 +7,20 @@ set "VBS_PATH=%STARTUP_DIR%\PhonePad-Autostart.vbs"
 set "PYW_EXE=%CD%\.venv\Scripts\pythonw.exe"
 set "SERVER_PY=%CD%\server.py"
 set "LOG_FILE=%CD%\phonepad.log"
+set "RUN_REG=HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
 if not exist "%PYW_EXE%" (
     echo [PhonePad] .venv not found yet - running initial setup first...
     call "%~dp0start.bat" --no-pause
+)
+
+reg add "%RUN_REG%" /v "PhonePad" /t REG_SZ /d "\"%PYW_EXE%\" \"%SERVER_PY%\" --log-file \"%LOG_FILE%\"" /f >nul
+if %errorlevel%==0 (
+    echo [PhonePad] Auto-start registered in HKCU Run: "PhonePad"
+)
+
+if exist "%VBS_PATH%" (
+    del /f /q "%VBS_PATH%" >nul 2>&1
 )
 
 > "%VBS_PATH%" (
@@ -22,12 +32,10 @@ if not exist "%PYW_EXE%" (
 
 if exist "%VBS_PATH%" (
     echo [PhonePad] Auto-start enabled!
-    echo Startup launcher created: "%VBS_PATH%"
+    echo Registry Run + Startup launcher configured.
     echo PhonePad will now start silently every time Windows logs in.
 ) else (
-    echo [PhonePad] ERROR: Could not write to "%VBS_PATH%".
-    popd
-    exit /b 1
+    echo [PhonePad] WARNING: Could not write to "%VBS_PATH%" (HKCU Run is still active).
 )
 
 popd
