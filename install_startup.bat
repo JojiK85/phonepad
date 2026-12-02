@@ -35,7 +35,7 @@ if exist "%VBS_PATH%" (
     echo Registry Run + Startup launcher configured.
     echo PhonePad will now start silently every time Windows logs in.
 ) else (
-    echo [PhonePad] WARNING: Could not write to "%VBS_PATH%" (HKCU Run is still active).
+    echo [PhonePad] WARNING: Could not write to "%VBS_PATH%" - HKCU Run is still active.
 )
 
 popd
