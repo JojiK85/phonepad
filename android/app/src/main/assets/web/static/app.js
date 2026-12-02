@@ -368,6 +368,7 @@
     ws = sock;
 
     let opened = false;
+    let lastServerReplyTs = Date.now();
     const retryNextOrScan = () => {
       if (candidateQueue.length > 0) {
         const nextHost = candidateQueue.shift();
@@ -393,6 +394,7 @@
     sock.addEventListener("open", () => {
       if (sock !== ws) return;
       opened = true;
+      lastServerReplyTs = Date.now();
       candidateQueue = [];
       clearTimeout(connectTimeout);
       rememberHosts([activeHost]);
@@ -402,12 +404,22 @@
       clearInterval(pingTimer);
       send({ t: "ping", ts: performance.now() });
       pingTimer = setInterval(() => {
+        if (sock !== ws) return;
+        if (Date.now() - lastServerReplyTs > 3500) {
+          try {
+            sock.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
         send({ t: "ping", ts: performance.now() });
       }, 1000);
     });
 
     sock.addEventListener("message", (ev) => {
       if (sock !== ws) return;
+      lastServerReplyTs = Date.now();
       let msg;
       try {
         msg = JSON.parse(ev.data);

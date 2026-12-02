@@ -360,6 +360,9 @@ class PhonePadServer:
 
     async def handle_shutdown(self, request: web.Request) -> web.Response:
         self.release_all_inputs("http shutdown request")
+        if self.active_ws is not None and not self.active_ws.closed:
+            with contextlib.suppress(Exception):
+                await self.active_ws.close(code=1001, message=b"PhonePad server stopping")
         self.request_shutdown()
         return web.json_response({"ok": True, "message": "PhonePad stopping"})
 
