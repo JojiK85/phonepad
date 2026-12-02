@@ -367,12 +367,21 @@ class KBMBackend:
         # Trackpad held buttons separate from gamepad triggers so they don't clobber
         self._trigger_l2_held = False
         self._trigger_r2_held = False
+        self._send_denied_logged = False
 
     def _send_inputs(self, *items: INPUT) -> None:
         if self._dry_run or not items or self._user32 is None:
             return
         arr = (INPUT * len(items))(*items)
-        self._user32.SendInput(len(items), arr, ctypes.sizeof(INPUT))
+        sent = self._user32.SendInput(len(items), arr, ctypes.sizeof(INPUT))
+        if sent == 0 and not self._send_denied_logged:
+            err = ctypes.get_last_error()
+            if err == 5:
+                self._send_denied_logged = True
+                print(
+                    "[PhonePad] WARNING: Windows SendInput returned ERROR_ACCESS_DENIED (5). "
+                    "Start PhonePad directly from your Desktop (start.bat), or Run as Administrator for elevated games."
+                )
 
     def _resolve_scancode(self, key_name: str) -> tuple[int, bool]:
         vk, extended = _VK_TABLE[key_name]
