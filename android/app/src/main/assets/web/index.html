@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="static/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <title>PhonePad — Wireless PC Controller</title>
-  <link rel="stylesheet" href="static/style.css?v=14" />
+  <link rel="stylesheet" href="static/style.css?v=15" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -358,14 +358,14 @@
         <div class="full-kb-rows">
           <div class="kb-row">
             <button type="button" class="fk-btn sys" data-fullkey="ESC">Esc</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F1">F1</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F2">F2</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F3">F3</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F4">F4</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F5">F5</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F6">F6</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F7">F7</button>
-            <button type="button" class="fk-btn fn" data-fullkey="F8">F8</button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F1" data-fnkey="VOLUME_MUTE"><span class="fk-shift">Mute</span><span class="fk-main">F1</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F2" data-fnkey="VOLUME_DOWN"><span class="fk-shift">Vol-</span><span class="fk-main">F2</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F3" data-fnkey="VOLUME_UP"><span class="fk-shift">Vol+</span><span class="fk-main">F3</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F4" data-fnkey="MEDIA_PREV"><span class="fk-shift">Prev</span><span class="fk-main">F4</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F5" data-fnkey="MEDIA_PLAY"><span class="fk-shift">Play</span><span class="fk-main">F5</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F6" data-fnkey="MEDIA_NEXT"><span class="fk-shift">Next</span><span class="fk-main">F6</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F7" data-fnkey="BRIGHTNESS_DOWN"><span class="fk-shift">Br-</span><span class="fk-main">F7</span></button>
+            <button type="button" class="fk-btn fn dual fn-dual" data-fullkey="F8" data-fnkey="BRIGHTNESS_UP"><span class="fk-shift">Br+</span><span class="fk-main">F8</span></button>
             <button type="button" class="fk-btn fn" data-fullkey="F9">F9</button>
             <button type="button" class="fk-btn fn" data-fullkey="F10">F10</button>
             <button type="button" class="fk-btn fn" data-fullkey="F11">F11</button>
@@ -449,7 +449,7 @@
             <button type="button" class="fk-btn mod" data-fullkey="LWIN" data-mod="LWIN">Win</button>
             <button type="button" class="fk-btn wide-125 mod" data-fullkey="LALT" data-mod="LALT">Alt</button>
             <button type="button" class="fk-btn space-key" data-fullkey="SPACE">Space</button>
-            <button type="button" class="fk-btn mod" data-fullkey="RALT" data-mod="RALT">Alt</button>
+            <button type="button" class="fk-btn mod" id="fullKbFnBtn">Fn</button>
             <button type="button" class="fk-btn sys" data-fullkey="APPS">Menu</button>
             <button type="button" class="fk-btn mod" data-fullkey="RCTRL" data-mod="RCTRL">Ctrl</button>
             <button type="button" class="fk-btn nav" data-fullkey="LEFT">&#9664;</button>
@@ -549,6 +549,6 @@
     <div class="toast hidden" id="toast"></div>
   </div>
 
-  <script src="static/app.js?v=14"></script>
+  <script src="static/app.js?v=15"></script>
 </body>
 </html>

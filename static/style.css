@@ -1139,6 +1139,17 @@ body.hide-hints [data-hint] {
   font-size: 9px;
 }
 
+.full-kb-panel.fn-active .fk-btn.fn-dual .fk-shift {
+  color: #38bdf8;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.full-kb-panel.fn-active .fk-btn.fn-dual .fk-main {
+  color: #64748b;
+  font-size: 8.5px;
+}
+
 .fk-btn.fn,
 .fk-btn.sys {
   background: #131c2a;

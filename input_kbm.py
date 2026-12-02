@@ -17,6 +17,7 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 import math
+import subprocess
 import sys
 import threading
 
@@ -181,6 +182,13 @@ _VK_TABLE: dict[str, tuple[int, bool]] = {
     "DOWN": (0x28, True),
     "LEFT": (0x25, True),
     "RIGHT": (0x27, True),
+    # Media & Volume keys
+    "VOLUME_MUTE": (0xAD, True),
+    "VOLUME_DOWN": (0xAE, True),
+    "VOLUME_UP": (0xAF, True),
+    "MEDIA_NEXT": (0xB0, True),
+    "MEDIA_PREV": (0xB1, True),
+    "MEDIA_PLAY": (0xB3, True),
 }
 
 # Fallback PS/2 hardware scan codes in case MapVirtualKeyW is unavailable
@@ -681,9 +689,47 @@ class KBMBackend:
             ),
         )
 
+    def adjust_brightness(self, delta: int) -> None:
+        """Adjust internal laptop display brightness via Windows WMI without showing a console."""
+        if self._dry_run or not IS_WINDOWS:
+            return
+
+        def _worker() -> None:
+            ps_cmd = (
+                "$m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; "
+                "if ($m) { "
+                f"$n = [Math]::Max(0, [Math]::Min(100, [int]$m.CurrentBrightness + ({int(delta)}))); "
+                "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue | "
+                "Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = $n } | Out-Null "
+                "}"
+            )
+            run_kwargs: dict[str, object] = {
+                "capture_output": True,
+                "timeout": 4,
+                "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            }
+            si = subprocess.STARTUPINFO()
+            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            si.wShowWindow = 0
+            run_kwargs["startupinfo"] = si
+            try:
+                subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], **run_kwargs)
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+        threading.Thread(target=_worker, name="phonepad-brightness", daemon=True).start()
+
     def quick_key(self, code: str, down: bool | None = None) -> None:
         """Send a named shortcut or quick key from the Trackpad keyboard panel."""
         name = code.upper()
+        if name == "BRIGHTNESS_UP":
+            if down is None or down:
+                self.adjust_brightness(10)
+            return
+        if name == "BRIGHTNESS_DOWN":
+            if down is None or down:
+                self.adjust_brightness(-10)
+            return
         if name in _QUICK_COMBOS:
             self._send_combo(_QUICK_COMBOS[name])
             return

@@ -1713,9 +1713,18 @@
   const typeSendBtn = document.getElementById("typeSendBtn");
 
   // Full PC Keyboard toggle + sticky/multi-touch modifier handling
+  const fullKbFnBtn = document.getElementById("fullKbFnBtn");
   const armedMods = new Map(); // code -> button element
   const heldMods = new Set();
   let usedModCombo = false;
+  let fnActive = false;
+
+  function setFnActive(next) {
+    fnActive = Boolean(next);
+    fullKbPanel.classList.toggle("fn-active", fnActive);
+    if (fullKbFnBtn) fullKbFnBtn.classList.toggle("armed", fnActive);
+    updateModStatusBanner();
+  }
 
   function updateModStatusBanner() {
     const shiftActive =
@@ -1725,15 +1734,19 @@
       heldMods.has("RSHIFT");
     fullKbPanel.classList.toggle("shifted", shiftActive);
 
-    if (armedMods.size === 0) {
-      fullKbModStatus.textContent = "Tap Ctrl / Shift / Alt / Win to latch for combos, or hold";
+    if (armedMods.size === 0 && !fnActive) {
+      fullKbModStatus.textContent = "Tap Ctrl / Shift / Alt / Win to latch, or Fn for Volume & Brightness";
       fullKbModStatus.classList.remove("armed");
     } else {
-      const names = Array.from(armedMods.keys()).map((k) =>
-        k.replace("LCTRL", "Ctrl").replace("RCTRL", "Ctrl").replace("LSHIFT", "Shift")
-          .replace("RSHIFT", "Shift").replace("LALT", "Alt").replace("RALT", "Alt").replace("LWIN", "Win")
-      );
-      fullKbModStatus.textContent = `Armed: ${names.join(" + ")} (tap next key)`;
+      const names = [];
+      if (fnActive) names.push("Fn (Vol / Media / Bright)");
+      for (const k of armedMods.keys()) {
+        names.push(
+          k.replace("LCTRL", "Ctrl").replace("RCTRL", "Ctrl").replace("LSHIFT", "Shift")
+            .replace("RSHIFT", "Shift").replace("LALT", "Alt").replace("RALT", "Alt").replace("LWIN", "Win")
+        );
+      }
+      fullKbModStatus.textContent = `Armed: ${names.join(" + ")}`;
       fullKbModStatus.classList.add("armed");
     }
   }
@@ -1746,7 +1759,19 @@
       }
     }
     armedMods.clear();
+    if (fnActive) {
+      fnActive = false;
+      fullKbPanel.classList.remove("fn-active");
+      if (fullKbFnBtn) fullKbFnBtn.classList.remove("armed");
+    }
     updateModStatusBanner();
+  }
+
+  if (fullKbFnBtn) {
+    fullKbFnBtn.addEventListener("click", () => {
+      vibrate(8);
+      setFnActive(!fnActive);
+    });
   }
 
   function setFullKbOpen(open) {
@@ -1775,8 +1800,10 @@
 
   document.querySelectorAll("[data-fullkey]").forEach((btn) => {
     const code = btn.dataset.fullkey;
+    const fnCode = btn.dataset.fnkey || "";
     const isMod = Boolean(btn.dataset.mod);
     let pointerId = null;
+    let activeCode = code;
     let repeatDelay = null;
     let repeatInterval = null;
 
@@ -1811,11 +1838,11 @@
         return;
       }
 
-      send({ t: "key", code, down: false });
+      send({ t: "key", code: activeCode, down: false });
       if (armedMods.size > 0) {
         clearArmedMods();
       }
-      if (fromPointerUp && code === "PRTSC") {
+      if (fromPointerUp && activeCode === "PRTSC") {
         setTimeout(() => {
           setFullKbOpen(false);
           showToast("Trackpad opened — double-tap & hold to drag snip", 2600);
@@ -1845,14 +1872,15 @@
         return;
       }
 
+      activeCode = fnActive && fnCode ? fnCode : code;
       if (heldMods.size > 0) usedModCombo = true;
-      send({ t: "key", code, down: true });
-      if (REPEAT_KEYS.has(code)) {
+      send({ t: "key", code: activeCode, down: true });
+      if (REPEAT_KEYS.has(activeCode)) {
         clearRepeat();
         repeatDelay = setTimeout(() => {
           repeatInterval = setInterval(() => {
-            send({ t: "key", code, down: false });
-            send({ t: "key", code, down: true });
+            send({ t: "key", code: activeCode, down: false });
+            send({ t: "key", code: activeCode, down: true });
           }, 65);
         }, 320);
       }
