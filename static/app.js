@@ -1654,6 +1654,9 @@
       if (!COMBO_KEYS.has(code)) {
         send({ t: "key", code, down: false });
       }
+      if (code === "PRTSC") {
+        showToast("PrtSc pressed — double-tap & hold trackpad to drag snip", 2400);
+      }
     };
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -1792,6 +1795,12 @@
       send({ t: "key", code, down: false });
       if (armedMods.size > 0) {
         clearArmedMods();
+      }
+      if (fromPointerUp && code === "PRTSC") {
+        setTimeout(() => {
+          setFullKbOpen(false);
+          showToast("Trackpad opened — double-tap & hold to drag snip", 2600);
+        }, 100);
       }
     };
 
