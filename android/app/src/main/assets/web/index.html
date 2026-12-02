@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="static/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <title>PhonePad — Wireless PC Controller</title>
-  <link rel="stylesheet" href="static/style.css?v=13" />
+  <link rel="stylesheet" href="static/style.css?v=14" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -376,19 +376,19 @@
           </div>
 
           <div class="kb-row">
-            <button type="button" class="fk-btn" data-fullkey="GRAVE">` ~</button>
-            <button type="button" class="fk-btn" data-fullkey="1">1</button>
-            <button type="button" class="fk-btn" data-fullkey="2">2</button>
-            <button type="button" class="fk-btn" data-fullkey="3">3</button>
-            <button type="button" class="fk-btn" data-fullkey="4">4</button>
-            <button type="button" class="fk-btn" data-fullkey="5">5</button>
-            <button type="button" class="fk-btn" data-fullkey="6">6</button>
-            <button type="button" class="fk-btn" data-fullkey="7">7</button>
-            <button type="button" class="fk-btn" data-fullkey="8">8</button>
-            <button type="button" class="fk-btn" data-fullkey="9">9</button>
-            <button type="button" class="fk-btn" data-fullkey="0">0</button>
-            <button type="button" class="fk-btn" data-fullkey="MINUS">- _</button>
-            <button type="button" class="fk-btn" data-fullkey="EQUALS">= +</button>
+            <button type="button" class="fk-btn dual" data-fullkey="GRAVE"><span class="fk-shift">~</span><span class="fk-main">`</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="1"><span class="fk-shift">!</span><span class="fk-main">1</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="2"><span class="fk-shift">@</span><span class="fk-main">2</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="3"><span class="fk-shift">#</span><span class="fk-main">3</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="4"><span class="fk-shift">$</span><span class="fk-main">4</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="5"><span class="fk-shift">%</span><span class="fk-main">5</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="6"><span class="fk-shift">^</span><span class="fk-main">6</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="7"><span class="fk-shift">&amp;</span><span class="fk-main">7</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="8"><span class="fk-shift">*</span><span class="fk-main">8</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="9"><span class="fk-shift">(</span><span class="fk-main">9</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="0"><span class="fk-shift">)</span><span class="fk-main">0</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="MINUS"><span class="fk-shift">_</span><span class="fk-main">-</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="EQUALS"><span class="fk-shift">+</span><span class="fk-main">=</span></button>
             <button type="button" class="fk-btn wide-2 danger" data-fullkey="BACKSPACE">Bksp &#9003;</button>
           </div>
 
@@ -404,9 +404,9 @@
             <button type="button" class="fk-btn" data-fullkey="I">I</button>
             <button type="button" class="fk-btn" data-fullkey="O">O</button>
             <button type="button" class="fk-btn" data-fullkey="P">P</button>
-            <button type="button" class="fk-btn" data-fullkey="LBRACKET">[ {</button>
-            <button type="button" class="fk-btn" data-fullkey="RBRACKET">] }</button>
-            <button type="button" class="fk-btn" data-fullkey="BACKSLASH">\ |</button>
+            <button type="button" class="fk-btn dual" data-fullkey="LBRACKET"><span class="fk-shift">{</span><span class="fk-main">[</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="RBRACKET"><span class="fk-shift">}</span><span class="fk-main">]</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="BACKSLASH"><span class="fk-shift">|</span><span class="fk-main">\</span></button>
             <button type="button" class="fk-btn sys" data-fullkey="HOME">Home</button>
           </div>
 
@@ -421,8 +421,8 @@
             <button type="button" class="fk-btn" data-fullkey="J">J</button>
             <button type="button" class="fk-btn" data-fullkey="K">K</button>
             <button type="button" class="fk-btn" data-fullkey="L">L</button>
-            <button type="button" class="fk-btn" data-fullkey="SEMICOLON">; :</button>
-            <button type="button" class="fk-btn" data-fullkey="QUOTE">' "</button>
+            <button type="button" class="fk-btn dual" data-fullkey="SEMICOLON"><span class="fk-shift">:</span><span class="fk-main">;</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="QUOTE"><span class="fk-shift">"</span><span class="fk-main">'</span></button>
             <button type="button" class="fk-btn wide-2 primary-key" data-fullkey="ENTER">Enter</button>
             <button type="button" class="fk-btn sys" data-fullkey="PGUP">PgUp</button>
           </div>
@@ -436,9 +436,9 @@
             <button type="button" class="fk-btn" data-fullkey="B">B</button>
             <button type="button" class="fk-btn" data-fullkey="N">N</button>
             <button type="button" class="fk-btn" data-fullkey="M">M</button>
-            <button type="button" class="fk-btn" data-fullkey="COMMA">, &lt;</button>
-            <button type="button" class="fk-btn" data-fullkey="PERIOD">. &gt;</button>
-            <button type="button" class="fk-btn" data-fullkey="SLASH">/ ?</button>
+            <button type="button" class="fk-btn dual" data-fullkey="COMMA"><span class="fk-shift">&lt;</span><span class="fk-main">,</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="PERIOD"><span class="fk-shift">&gt;</span><span class="fk-main">.</span></button>
+            <button type="button" class="fk-btn dual" data-fullkey="SLASH"><span class="fk-shift">?</span><span class="fk-main">/</span></button>
             <button type="button" class="fk-btn wide-15 mod" data-fullkey="RSHIFT" data-mod="RSHIFT">Shift</button>
             <button type="button" class="fk-btn nav" data-fullkey="UP">&#9650;</button>
             <button type="button" class="fk-btn sys" data-fullkey="PGDN">PgDn</button>
@@ -549,6 +549,6 @@
     <div class="toast hidden" id="toast"></div>
   </div>
 
-  <script src="static/app.js?v=13"></script>
+  <script src="static/app.js?v=14"></script>
 </body>
 </html>

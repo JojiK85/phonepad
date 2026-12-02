@@ -1718,6 +1718,13 @@
   let usedModCombo = false;
 
   function updateModStatusBanner() {
+    const shiftActive =
+      armedMods.has("LSHIFT") ||
+      armedMods.has("RSHIFT") ||
+      heldMods.has("LSHIFT") ||
+      heldMods.has("RSHIFT");
+    fullKbPanel.classList.toggle("shifted", shiftActive);
+
     if (armedMods.size === 0) {
       fullKbModStatus.textContent = "Tap Ctrl / Shift / Alt / Win to latch for combos, or hold";
       fullKbModStatus.classList.remove("armed");
@@ -1797,10 +1804,10 @@
             armedMods.set(code, btn);
             btn.classList.add("armed");
           }
-          updateModStatusBanner();
         } else if (!armedMods.has(code)) {
           send({ t: "key", code, down: false });
         }
+        updateModStatusBanner();
         return;
       }
 
@@ -1831,6 +1838,7 @@
       if (isMod) {
         usedModCombo = false;
         heldMods.add(code);
+        updateModStatusBanner();
         if (!armedMods.has(code)) {
           send({ t: "key", code, down: true });
         }

@@ -1109,6 +1109,36 @@ body.hide-hints [data-hint] {
   white-space: nowrap;
 }
 
+.fk-btn.dual {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.02;
+  padding: 2px 1px;
+}
+
+.fk-shift {
+  font-size: 9px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.fk-main {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.full-kb-panel.shifted .fk-shift {
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.full-kb-panel.shifted .fk-main {
+  color: #64748b;
+  font-size: 9px;
+}
+
 .fk-btn.fn,
 .fk-btn.sys {
   background: #131c2a;
