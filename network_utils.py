@@ -563,7 +563,9 @@ class UDPDiscoveryResponder:
             if not data.startswith(self.PROBE_MAGIC):
                 continue
             addrs = discover_ipv4_addresses()
-            ips = [a.ip for a in addrs if a.category != "apipa"]
+            ips = [a.ip for a in addrs if a.category not in ("apipa", "virtual")]
+            if not ips:
+                ips = [a.ip for a in addrs if a.category != "apipa"]
             peer_ip = addr[0]
             # Order matching-subnet IP first
             ips.sort(key=lambda ip: (0 if ip.split(".")[:3] == peer_ip.split(".")[:3] else 1))

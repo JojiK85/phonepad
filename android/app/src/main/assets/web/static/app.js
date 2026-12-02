@@ -183,8 +183,10 @@
   const isNativeApp = Boolean(window.PhonePadNative);
   const HOSTS_STORAGE_KEY = "phonepad_hosts_v1";
   let httpPort = location.protocol === "http:" && location.port ? Number(location.port) : 8765;
-  let activeHost = location.hostname || "192.168.137.1";
+  let activeHost = location.hostname || "10.10.94.139";
   let isScanning = false;
+  let candidateQueue = [];
+  let lastPhoneIps = [];
 
   function loadKnownHosts() {
     try {
@@ -226,20 +228,27 @@
     return `${host}:${httpPort}`;
   }
 
-  function setConnState(state) {
+  function formatScanHint() {
+    if (lastPhoneIps.length === 0) {
+      return `Searching PC (${activeHost}:8765)... Turn on Wi-Fi, Hotspot or USB Tethering & run start.bat on PC`;
+    }
+    return `No PC answered from phone IP ${lastPhoneIps.join(", ")}. Ensure start.bat is running on PC (or use Hotspot / USB)`;
+  }
+
+  function setConnState(state, customHint = "") {
     connPill.classList.remove("connected", "disconnected");
     if (state === "connected") {
       connPill.classList.add("connected");
       connText.textContent = "Connected";
-      activeHostInfo.textContent = `Connected to ${activeHost} (${location.protocol === "https:" ? "HTTPS" : "HTTP"})`;
+      activeHostInfo.textContent = `Connected to ${activeHost}:${httpPort}`;
     } else if (state === "disconnected") {
       connPill.classList.add("disconnected");
       connText.textContent = "Scanning";
       pingText.textContent = "-- ms";
-      activeHostInfo.textContent = `Searching PC (${activeHost})...`;
+      activeHostInfo.textContent = customHint || formatScanHint();
     } else {
       connText.textContent = "Connecting";
-      activeHostInfo.textContent = `Connecting to ${activeHost}...`;
+      activeHostInfo.textContent = `Connecting to ${activeHost}:${httpPort}...`;
     }
   }
 
@@ -261,7 +270,9 @@
         if (data.hostname) found.push(data.hostname);
         if (Array.isArray(data.addresses)) {
           for (const a of data.addresses) {
-            if (a && a.ip && a.category !== "apipa") found.push(a.ip);
+            if (a && a.ip && a.category !== "apipa" && a.category !== "virtual") {
+              found.push(a.ip);
+            }
           }
         }
         rememberHosts([host, ...found]);
@@ -275,12 +286,27 @@
     return null;
   }
 
-  window.__onNativeDiscovered = (ips) => {
-    if (!Array.isArray(ips) || ips.length === 0) return;
+  window.__onNativeDiscovered = (payload) => {
+    const ips = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.hosts)
+        ? payload.hosts
+        : [];
+    if (payload && Array.isArray(payload.localIps)) {
+      lastPhoneIps = payload.localIps.filter((x) => typeof x === "string" && x);
+    }
+    if (ips.length === 0) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        setConnState("disconnected", formatScanHint());
+      }
+      return;
+    }
     rememberHosts(ips);
+    candidateQueue = ips.slice(1);
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       activeHost = ips[0];
       manualHostInput.value = activeHost;
+      isScanning = false;
       connectWS(activeHost);
     }
   };
@@ -288,15 +314,20 @@
   async function autoScanAndConnect() {
     if (isScanning) return;
     isScanning = true;
-    setConnState("disconnected");
+    clearTimeout(reconnectTimer);
+    setConnState("disconnected", `Scanning Wi-Fi, USB & Hotspot for PC (${activeHost}:8765)...`);
+    const candidates = rememberHosts([activeHost]);
     if (isNativeApp && typeof window.PhonePadNative.discoverHostsAsync === "function") {
       try {
-        window.PhonePadNative.discoverHostsAsync();
+        window.PhonePadNative.discoverHostsAsync(JSON.stringify(candidates));
       } catch {
-        // Ignore native async discovery error
+        try {
+          window.PhonePadNative.discoverHostsAsync();
+        } catch {
+          // Ignore native async discovery error
+        }
       }
     }
-    const candidates = rememberHosts([activeHost]);
     try {
       const checks = candidates.map((h) =>
         probeHost(h).then((okHost) => (okHost ? okHost : Promise.reject(new Error("unreachable"))))
@@ -310,14 +341,15 @@
         return;
       }
     } catch {
-      // None of cached hosts responded yet; native scan callback or retry handles it
+      // Native Java HTTP/UDP/LAN scan callback or retry handles it
     }
     isScanning = false;
+    setConnState("disconnected", formatScanHint());
     reconnectTimer = setTimeout(() => {
       if (!ws || ws.readyState !== WebSocket.OPEN) {
         autoScanAndConnect();
       }
-    }, 1800);
+    }, 2400);
   }
 
   function connectWS(targetHost = activeHost) {
@@ -329,13 +361,24 @@
         // ignore
       }
     }
-    activeHost = targetHost || location.hostname || "phonepad.local";
+    activeHost = targetHost || location.hostname || "10.10.94.139";
     setConnState("connecting");
     const wsProto = location.protocol === "https:" ? "wss" : "ws";
     const sock = new WebSocket(`${wsProto}://${hostPortForProtocol(activeHost)}/ws`);
     ws = sock;
 
     let opened = false;
+    const retryNextOrScan = () => {
+      if (candidateQueue.length > 0) {
+        const nextHost = candidateQueue.shift();
+        if (nextHost && nextHost !== activeHost) {
+          connectWS(nextHost);
+          return;
+        }
+      }
+      autoScanAndConnect();
+    };
+
     const connectTimeout = setTimeout(() => {
       if (!opened && sock === ws && sock.readyState !== WebSocket.OPEN) {
         try {
@@ -343,13 +386,14 @@
         } catch {
           // ignore
         }
-        autoScanAndConnect();
+        retryNextOrScan();
       }
-    }, 1500);
+    }, 1800);
 
     sock.addEventListener("open", () => {
       if (sock !== ws) return;
       opened = true;
+      candidateQueue = [];
       clearTimeout(connectTimeout);
       rememberHosts([activeHost]);
       manualHostInput.value = activeHost;
@@ -407,7 +451,7 @@
       clearInterval(pingTimer);
       setConnState("disconnected");
       resetAllLocalControls();
-      autoScanAndConnect();
+      retryNextOrScan();
     };
 
     sock.addEventListener("close", onDrop);

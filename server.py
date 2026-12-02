@@ -165,6 +165,7 @@ class PhonePadServer:
         addrs = discover_ipv4_addresses()
         return web.json_response(
             {
+                "app": "phonepad",
                 "mode": self.mode,
                 "xboxAvailable": self.xbox.available,
                 "xboxReason": self.xbox.reason,
