@@ -1172,119 +1172,183 @@ body.hide-hints [data-hint] {
   .hud {
     flex-wrap: wrap;
     height: auto;
-    padding: 6px;
-    gap: 6px;
+    padding: 5px 6px;
+    gap: 5px;
   }
   .hud-left,
   .hud-center {
     flex: 1 1 auto;
+    gap: 5px;
+  }
+  .hud-center {
+    justify-content: flex-end;
   }
   .hud-right {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 4px;
+  }
+  .view-tab {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .hud-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
   }
 
   /* Portrait Gamepad: Shoulders -> Upper Aim/ABXY -> Lower Move/D-Pad */
   .shoulder-row {
     flex-wrap: wrap;
     height: auto;
-    gap: 6px;
+    gap: 5px;
   }
   .shoulder-group {
     flex: 1 1 46%;
+    gap: 5px;
   }
   .center-menu-group {
     order: 3;
     width: 100%;
     justify-content: center;
+    gap: 6px;
   }
   .center-menu-group .pill-btn {
     flex: 1;
-    height: 36px;
+    min-width: 0;
+    height: 34px;
   }
   .shoulder-btn {
-    height: 44px;
+    height: 40px;
     max-width: none;
   }
 
   .controller-deck {
     grid-template-columns: 1fr;
-    grid-template-rows: 1.08fr 0.92fr;
-    gap: 8px;
+    grid-template-rows: 1.04fr 0.96fr;
+    gap: 6px;
   }
   .deck-right {
     order: 1;
   }
   .deck-left {
     order: 2;
-    padding: 8px 12px;
-    justify-content: space-between;
+    padding: 6px 8px;
+    justify-content: space-around;
+    gap: 4px;
   }
   .abxy-diamond {
-    right: 12px;
+    right: 10px;
     bottom: auto;
     top: 50%;
-    transform: translateY(-50%) scale(0.95);
+    transform: translateY(-50%) scale(0.86);
     transform-origin: center right;
   }
   .r3-btn {
-    left: 12px;
-    bottom: 10px;
+    left: 10px;
+    bottom: 8px;
+  }
+  .stick-wrap {
+    gap: 4px;
   }
   .stick-base,
   .dpad-pad {
-    transform: scale(0.94);
+    transform: scale(0.84);
   }
 
   /* Portrait Car Mode: Topbar -> Steering on Top -> Pedals on Bottom */
   .car-topbar {
     flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px;
+    gap: 5px;
+    padding: 5px 6px;
   }
   .car-steer-switch {
     flex: 1 1 auto;
     justify-content: center;
   }
+  .car-mode-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
   .car-wheel-status {
     justify-content: center;
+    font-size: 11px;
   }
   .car-quick-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 4px;
+  }
+  .car-quick-actions .pill-btn.compact {
+    min-width: 44px;
+    height: 30px;
+    padding: 0 7px;
   }
   .car-cockpit {
     grid-template-columns: 1fr;
     grid-template-rows: 1.05fr 0.95fr;
-    gap: 8px;
+    gap: 6px;
   }
   .car-side {
     padding: 8px;
+    gap: 6px;
   }
   .touch-wheel {
-    width: clamp(140px, 34vw, 185px);
-    height: clamp(140px, 34vw, 185px);
+    width: clamp(136px, 38vw, 180px);
+    height: clamp(136px, 38vw, 180px);
   }
   .car-aux-row {
-    height: 54px;
+    height: 50px;
   }
   .pedal-btn {
-    min-height: 76px;
+    min-height: 70px;
   }
 
   /* Portrait KB+M */
   .trackpad-view {
     grid-template-columns: 1fr;
-    grid-template-rows: 1.05fr 1fr;
+    grid-template-rows: 0.92fr 1.08fr;
+    gap: 6px;
+  }
+  .trackpad-surface {
+    min-height: 96px;
+  }
+  .mouse-buttons-row {
+    gap: 4px;
+  }
+  .mouse-buttons-row .tp-btn {
+    padding: 8px 3px;
+    font-size: 11px;
+  }
+  .type-bar {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .type-bar input {
+    flex: 1 1 100%;
+  }
+  .type-bar .tp-btn {
+    flex: 1;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  .quick-keys-grid {
+    gap: 4px;
+  }
+  .qk-btn {
+    padding: 6px 2px;
+    font-size: 10.5px;
   }
   .trackpad-view.full-kb-active {
     grid-template-rows: 1fr;
   }
   .full-kb-rows {
     overflow-x: auto;
+    touch-action: pan-x;
   }
   .kb-row {
-    min-width: 560px;
+    min-width: 540px;
   }
 }
 

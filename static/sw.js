@@ -1,9 +1,9 @@
-const CACHE_NAME = "phonepad-shell-v9";
+const CACHE_NAME = "phonepad-shell-v10";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",
-  "/static/style.css?v=9",
-  "/static/app.js?v=9",
+  "/static/style.css?v=10",
+  "/static/app.js?v=10",
   "/static/icon-192.png",
   "/static/icon-512.png",
 ];

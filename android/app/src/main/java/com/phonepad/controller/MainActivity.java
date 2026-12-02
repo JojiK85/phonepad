@@ -3,6 +3,8 @@ package com.phonepad.controller;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -28,15 +30,26 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity implements SensorEventListener {
+    private static final int HTTP_PORT = 8765;
     private static final int DISCOVERY_PORT = 8767;
     private static final byte[] PROBE_MAGIC = "PHONEPAD_DISCOVER".getBytes(StandardCharsets.UTF_8);
 
@@ -46,6 +59,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private Sensor accelSensor;
     private Vibrator vibrator;
     private volatile boolean sensorsRequested = false;
+    private final AtomicBoolean discoveryRunning = new AtomicBoolean(false);
 
     private float lastGx = 0f, lastGy = 0f, lastGz = 0f;
     private float lastAx = 0f, lastAy = 9.81f, lastAz = 0f;
@@ -79,7 +93,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
+        settings.setLoadWithOverviewMode(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
@@ -169,6 +183,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         // Not needed
     }
 
+    private static boolean isPortOpen(String ip, int port, int timeoutMs) {
+        try (Socket sock = new Socket()) {
+            sock.connect(new InetSocketAddress(ip, port), timeoutMs);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     public final class NativeBridge {
         @JavascriptInterface
         public void vibrate(int ms) {
@@ -196,6 +219,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         @JavascriptInterface
+        public String toggleOrientation() {
+            int current = getResources().getConfiguration().orientation;
+            final boolean toLandscape = (current != Configuration.ORIENTATION_LANDSCAPE);
+            runOnUiThread(() -> setRequestedOrientation(
+                    toLandscape
+                            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            ));
+            return toLandscape ? "landscape" : "portrait";
+        }
+
+        @JavascriptInterface
         public void setFullscreen(boolean enable) {
             runOnUiThread(() -> {
                 View decor = getWindow().getDecorView();
@@ -215,15 +250,43 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         @JavascriptInterface
-        public String discoverHosts() {
+        public void discoverHostsAsync() {
+            if (!discoveryRunning.compareAndSet(false, true)) {
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    Set<String> found = runDiscovery();
+                    JSONArray arr = new JSONArray();
+                    for (String ip : found) {
+                        arr.put(ip);
+                    }
+                    final String json = arr.toString();
+                    runOnUiThread(() -> {
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                    "if(window.__onNativeDiscovered){window.__onNativeDiscovered(" + json + ");}",
+                                    null
+                            );
+                        }
+                    });
+                } finally {
+                    discoveryRunning.set(false);
+                }
+            }, "phonepad-discover").start();
+        }
+
+        private Set<String> runDiscovery() {
             Set<String> discovered = new LinkedHashSet<>();
-            Set<InetAddress> targets = new LinkedHashSet<>();
+            Set<InetAddress> udpTargets = new LinkedHashSet<>();
+            Set<String> subnetPrefixes = new LinkedHashSet<>();
+            Set<String> selfIps = new LinkedHashSet<>();
+
             try {
-                targets.add(InetAddress.getByName("255.255.255.255"));
+                udpTargets.add(InetAddress.getByName("255.255.255.255"));
             } catch (Exception ignored) {
             }
 
-            Set<String> fallbackCandidates = new LinkedHashSet<>();
             try {
                 Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
                 while (ifaces != null && ifaces.hasMoreElements()) {
@@ -233,17 +296,17 @@ public class MainActivity extends Activity implements SensorEventListener {
                         InetAddress addr = ia.getAddress();
                         if (!(addr instanceof Inet4Address) || addr.isLoopbackAddress()) continue;
                         if (ia.getBroadcast() != null) {
-                            targets.add(ia.getBroadcast());
+                            udpTargets.add(ia.getBroadcast());
                         }
                         String ip = addr.getHostAddress();
                         if (ip != null) {
+                            selfIps.add(ip);
                             int lastDot = ip.lastIndexOf('.');
                             if (lastDot > 0) {
                                 String prefix = ip.substring(0, lastDot + 1);
-                                fallbackCandidates.add(prefix + "1");
-                                fallbackCandidates.add(prefix + "2");
+                                subnetPrefixes.add(prefix);
                                 try {
-                                    targets.add(InetAddress.getByName(prefix + "255"));
+                                    udpTargets.add(InetAddress.getByName(prefix + "255"));
                                 } catch (Exception ignored) {
                                 }
                             }
@@ -253,28 +316,24 @@ public class MainActivity extends Activity implements SensorEventListener {
             } catch (Exception ignored) {
             }
 
+            // 1. Fast UDP broadcast probe (works over standard LAN/Hotspot/BT PAN)
             try (DatagramSocket sock = new DatagramSocket()) {
                 sock.setBroadcast(true);
-                sock.setSoTimeout(180);
-                for (InetAddress target : targets) {
+                sock.setSoTimeout(150);
+                for (InetAddress target : udpTargets) {
                     try {
-                        DatagramPacket pkt = new DatagramPacket(
-                                PROBE_MAGIC, PROBE_MAGIC.length, target, DISCOVERY_PORT
-                        );
-                        sock.send(pkt);
+                        sock.send(new DatagramPacket(PROBE_MAGIC, PROBE_MAGIC.length, target, DISCOVERY_PORT));
                     } catch (Exception ignored) {
                     }
                 }
 
-                long deadline = System.currentTimeMillis() + 450L;
+                long deadline = System.currentTimeMillis() + 300L;
                 byte[] buf = new byte[2048];
                 while (System.currentTimeMillis() < deadline) {
                     DatagramPacket resp = new DatagramPacket(buf, buf.length);
                     try {
                         sock.receive(resp);
-                        String body = new String(
-                                resp.getData(), 0, resp.getLength(), StandardCharsets.UTF_8
-                        );
+                        String body = new String(resp.getData(), 0, resp.getLength(), StandardCharsets.UTF_8);
                         JSONObject json = new JSONObject(body);
                         if ("phonepad".equals(json.optString("app"))) {
                             if (resp.getAddress() != null) {
@@ -283,24 +342,46 @@ public class MainActivity extends Activity implements SensorEventListener {
                             JSONArray ips = json.optJSONArray("ips");
                             if (ips != null) {
                                 for (int i = 0; i < ips.length(); i++) {
-                                    String candidate = ips.optString(i, "").trim();
-                                    if (!candidate.isEmpty()) discovered.add(candidate);
+                                    String c = ips.optString(i, "").trim();
+                                    if (!c.isEmpty()) discovered.add(c);
                                 }
                             }
                         }
-                    } catch (Exception timeoutOrBadPacket) {
+                    } catch (Exception e) {
                         break;
                     }
                 }
             } catch (Exception ignored) {
             }
 
-            discovered.addAll(fallbackCandidates);
-            JSONArray out = new JSONArray();
-            for (String ip : discovered) {
-                out.put(ip);
+            if (!discovered.isEmpty()) {
+                return discovered;
             }
-            return out.toString();
+
+            // 2. Parallel /24 TCP :8765 scan across active Wi-Fi / USB / BT subnets
+            ConcurrentLinkedQueue<String> tcpFound = new ConcurrentLinkedQueue<>();
+            ExecutorService pool = Executors.newFixedThreadPool(48);
+            List<Future<?>> futures = new ArrayList<>();
+            for (String prefix : subnetPrefixes) {
+                for (int host = 1; host <= 254; host++) {
+                    final String ip = prefix + host;
+                    if (selfIps.contains(ip)) continue;
+                    futures.add(pool.submit(() -> {
+                        if (isPortOpen(ip, HTTP_PORT, 220)) {
+                            tcpFound.add(ip);
+                        }
+                    }));
+                }
+            }
+            pool.shutdown();
+            try {
+                pool.awaitTermination(2500L, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            pool.shutdownNow();
+            discovered.addAll(tcpFound);
+            return discovered;
         }
     }
 }

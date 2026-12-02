@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="static/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <title>PhonePad — Wireless PC Controller</title>
-  <link rel="stylesheet" href="static/style.css?v=9" />
+  <link rel="stylesheet" href="static/style.css?v=10" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -41,18 +41,12 @@
           <button type="button" class="view-tab" data-view="car">Car</button>
           <button type="button" class="view-tab active" data-view="trackpad">KB+M</button>
         </div>
-        <button type="button" class="hud-btn hidden" id="installAppBtn" title="Install PhonePad App">Install</button>
+        <button type="button" class="hud-btn" id="rotateBtn" title="Switch Portrait / Landscape">&#8645; Rot</button>
         <button type="button" class="hud-btn" id="fullscreenBtn" title="Fullscreen &amp; WakeLock">Full</button>
         <button type="button" class="hud-btn icon-btn" id="reloadPageBtn" title="Reload Controller">&#8635;</button>
         <button type="button" class="hud-btn icon-btn" id="settingsBtn" aria-label="Settings">&#9881;</button>
       </div>
     </header>
-
-    <!-- HTTPS Gyro Helper Banner (only shown if Gyro tapped on HTTP) -->
-    <div class="portrait-tip hidden" id="gyroHttpsBanner">
-      <span>Android blocks Gyro on HTTP. Switch to HTTPS to aim by tilting your phone.</span>
-      <button type="button" id="switchHttpsBtn">Enable Gyro (HTTPS)</button>
-    </div>
 
     <!-- Gamepad View -->
     <main class="gamepad-view hidden" id="gamepadView">
@@ -309,11 +303,11 @@
           </div>
         </div>
         <div class="mouse-buttons-row">
-          <button type="button" class="tp-btn" data-mouse="left">Left Click</button>
-          <button type="button" class="tp-btn" data-mouse="middle">Middle</button>
-          <button type="button" class="tp-btn" data-mouse="right">Right Click</button>
-          <button type="button" class="tp-btn" data-scroll="2">Scroll &#9650;</button>
-          <button type="button" class="tp-btn" data-scroll="-2">Scroll &#9660;</button>
+          <button type="button" class="tp-btn" data-mouse="left">Left</button>
+          <button type="button" class="tp-btn" data-mouse="middle">Mid</button>
+          <button type="button" class="tp-btn" data-mouse="right">Right</button>
+          <button type="button" class="tp-btn" data-scroll="2">Scr &#9650;</button>
+          <button type="button" class="tp-btn" data-scroll="-2">Scr &#9660;</button>
         </div>
       </div>
 
@@ -521,22 +515,11 @@
           <div class="setting-row">
             <label>PC Connection (Wi-Fi / USB / Bluetooth Auto-Scan)</label>
             <div class="type-bar">
-              <input type="text" id="manualHostInput" placeholder="PC IP or phonepad.local" autocomplete="off" />
+              <input type="text" id="manualHostInput" placeholder="PC IP (e.g. 10.10.94.139)" autocomplete="off" />
               <button type="button" class="tp-btn primary" id="connectHostBtn">Connect</button>
               <button type="button" class="tp-btn" id="scanHostsBtn">Auto-Scan</button>
             </div>
             <div class="setting-info" id="activeHostInfo">Auto-discovering PC...</div>
-          </div>
-
-          <div class="setting-row">
-            <label>Open as Standalone App (No Chrome Bar)</label>
-            <div class="type-bar">
-              <a class="tp-btn primary" href="/ca.crt" download="phonepad-ca.crt" style="text-decoration:none;text-align:center;">1. Download CA Cert</a>
-              <button type="button" class="tp-btn" id="openHttpsAppBtn">2. Open HTTPS App</button>
-            </div>
-            <div class="setting-info">
-              Install <b>phonepad-ca.crt</b> in Android <b>Settings &rarr; Security &rarr; Install a certificate &rarr; CA certificate</b>, then open HTTPS &amp; tap <b>Install app</b> in Chrome menu.
-            </div>
           </div>
 
           <div class="setting-info" id="xboxStatusNote"></div>
@@ -566,6 +549,6 @@
     <div class="toast hidden" id="toast"></div>
   </div>
 
-  <script src="static/app.js?v=9"></script>
+  <script src="static/app.js?v=10"></script>
 </body>
 </html>

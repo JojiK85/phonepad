@@ -56,10 +56,8 @@
   const modeKbmBtn = document.getElementById("modeKbmBtn");
   const gyroBtn = document.getElementById("gyroBtn");
   const gyroStateLabel = document.getElementById("gyroStateLabel");
-  const gyroHttpsBanner = document.getElementById("gyroHttpsBanner");
-  const switchHttpsBtn = document.getElementById("switchHttpsBtn");
   const viewTabs = document.querySelectorAll(".view-tab");
-  const installAppBtn = document.getElementById("installAppBtn");
+  const rotateBtn = document.getElementById("rotateBtn");
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const reloadPageBtn = document.getElementById("reloadPageBtn");
   const settingsBtn = document.getElementById("settingsBtn");
@@ -97,7 +95,6 @@
   const connectHostBtn = document.getElementById("connectHostBtn");
   const scanHostsBtn = document.getElementById("scanHostsBtn");
   const activeHostInfo = document.getElementById("activeHostInfo");
-  const openHttpsAppBtn = document.getElementById("openHttpsAppBtn");
   const toastEl = document.getElementById("toast");
 
   const camTouchpadBtn = document.getElementById("camTouchpadBtn");
@@ -201,6 +198,7 @@
   function rememberHosts(newHosts) {
     const defaults = [
       location.hostname,
+      "10.10.94.139",
       "phonepad.local",
       "192.168.137.1",
       "192.168.42.129",
@@ -277,21 +275,28 @@
     return null;
   }
 
+  window.__onNativeDiscovered = (ips) => {
+    if (!Array.isArray(ips) || ips.length === 0) return;
+    rememberHosts(ips);
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      activeHost = ips[0];
+      manualHostInput.value = activeHost;
+      connectWS(activeHost);
+    }
+  };
+
   async function autoScanAndConnect() {
     if (isScanning) return;
     isScanning = true;
     setConnState("disconnected");
-    let nativeDiscovered = [];
-    if (isNativeApp && typeof window.PhonePadNative.discoverHosts === "function") {
+    if (isNativeApp && typeof window.PhonePadNative.discoverHostsAsync === "function") {
       try {
-        const raw = window.PhonePadNative.discoverHosts();
-        const parsed = JSON.parse(raw || "[]");
-        if (Array.isArray(parsed)) nativeDiscovered = parsed;
+        window.PhonePadNative.discoverHostsAsync();
       } catch {
-        // Ignore native discovery failure
+        // Ignore native async discovery error
       }
     }
-    const candidates = rememberHosts([...nativeDiscovered, activeHost]);
+    const candidates = rememberHosts([activeHost]);
     try {
       const checks = candidates.map((h) =>
         probeHost(h).then((okHost) => (okHost ? okHost : Promise.reject(new Error("unreachable"))))
@@ -305,10 +310,14 @@
         return;
       }
     } catch {
-      // None responded yet
+      // None of cached hosts responded yet; native scan callback or retry handles it
     }
     isScanning = false;
-    reconnectTimer = setTimeout(() => connectWS(activeHost), 1400);
+    reconnectTimer = setTimeout(() => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        autoScanAndConnect();
+      }
+    }, 1800);
   }
 
   function connectWS(targetHost = activeHost) {
@@ -411,29 +420,10 @@
     });
   }
 
-  // Service Worker + PWA Install Prompt (skipped inside native Android APK)
+  // Service Worker (skipped inside native Android APK)
   if (!isNativeApp && "serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
-
-  let deferredInstallPrompt = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    installAppBtn.classList.remove("hidden");
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    installAppBtn.classList.add("hidden");
-    showToast("PhonePad installed as an app!", 3000);
-  });
-  installAppBtn.addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice.catch(() => {});
-    deferredInstallPrompt = null;
-    installAppBtn.classList.add("hidden");
-  });
 
   connPill.addEventListener("click", () => {
     settingsModal.classList.remove("hidden");
@@ -449,10 +439,6 @@
   scanHostsBtn.addEventListener("click", () => {
     showToast("Scanning Wi-Fi, USB & Bluetooth IPs...", 2200);
     autoScanAndConnect();
-  });
-  openHttpsAppBtn.addEventListener("click", () => {
-    send({ t: "release" });
-    location.href = `https://${activeHost}:${httpsPort}${location.pathname}`;
   });
 
   // Mode buttons
@@ -512,9 +498,6 @@
     carLeftBrakeBtn.classList.toggle("hidden", mode !== "gyro");
     carRightBrakeBtn.classList.toggle("hidden", mode === "gyro");
     if (viewMode === "car" && mode === "gyro") {
-      if (!isNativeApp && !window.isSecureContext && httpsPort) {
-        gyroHttpsBanner.classList.remove("hidden");
-      }
       ensureMotionListener();
     } else {
       smoothGx = null;
@@ -591,9 +574,21 @@
     send({ t: "release" });
     location.reload();
   });
-  switchHttpsBtn.addEventListener("click", () => {
-    send({ t: "release" });
-    location.href = `https://${activeHost}:${httpsPort}${location.pathname}`;
+  rotateBtn.addEventListener("click", async () => {
+    vibrate(10);
+    if (isNativeApp && typeof window.PhonePadNative.toggleOrientation === "function") {
+      const next = window.PhonePadNative.toggleOrientation();
+      showToast(`Switched to ${next} view`, 1600);
+      return;
+    }
+    try {
+      const isLandscape = window.innerWidth > window.innerHeight;
+      if (screen.orientation && typeof screen.orientation.lock === "function") {
+        await screen.orientation.lock(isLandscape ? "portrait" : "landscape");
+      }
+    } catch {
+      showToast("Rotate your phone or allow screen rotation", 2200);
+    }
   });
 
   // Settings Modal
@@ -1292,21 +1287,13 @@
     const order = ["off", "l2", "on"];
     const next = order[(order.indexOf(gyroMode) + 1) % order.length];
     if (next !== "off") {
-      if (!isNativeApp && !window.isSecureContext && httpsPort) {
-        gyroHttpsBanner.classList.remove("hidden");
-        showToast("Tap 'Enable Gyro (HTTPS)' above so Android unlocks motion sensors", 4000);
-      }
       const ok = await ensureMotionListener();
       if (!ok) return;
       clearTimeout(gyroHintTimer);
       gyroEventsSeen = false;
       gyroHintTimer = setTimeout(() => {
         if (gyroMode !== "off" && !gyroEventsSeen) {
-          if (!isNativeApp && !window.isSecureContext && httpsPort) {
-            gyroHttpsBanner.classList.remove("hidden");
-          } else {
-            showToast("No gyro sensor data received on this device.", 3500);
-          }
+          showToast("No gyro sensor data received on this device.", 3500);
         }
       }, 1400);
     } else {
